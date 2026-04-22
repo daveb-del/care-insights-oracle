@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Care Insights</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:        #1358D0;
+      --blue-dark:   #0D3F9E;
+      --blue-light:  #EEF3FF;
+      --text:        #111827;
+      --sub:         #6B7280;
+      --muted:       #9CA3AF;
+      --border:      #E5E7EB;
+      --bg:          #F5F7FA;
+      --red:         #DC2626;
+      --red-bg:      #FEF2F2;
+      --amber:       #D97706;
+      --amber-bg:    #FFFBEB;
+      --green:       #059669;
+      --green-bg:    #ECFDF5;
+      --green-border:#A7F3D0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      background: var(--blue);
+      color: #fff;
+    }
+    .header-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .header-title { font-size: 14px; font-weight: 600; flex: 1; letter-spacing: -0.1px; }
+    .header-pill {
+      font-size: 10px; font-weight: 600;
+      background: rgba(255,255,255,.18);
+      padding: 2px 7px; border-radius: 10px;
+    }
+
+    /* ── Conn bar ────────────────────────────────────── */
+    .conn-bar {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 14px;
+      background: #fff; border-bottom: 1px solid var(--border);
+      font-size: 11px; color: var(--sub);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok  { background: var(--green); }
+    .dot.err { background: var(--red); }
+    .dot.spin { background: var(--amber); animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Patient banner ──────────────────────────────── */
+    .pt {
+      background: #fff;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .pt-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .pt-name.empty { color: var(--muted); font-weight: 400; font-size: 13px; }
+    .pt-meta { font-size: 12px; color: var(--sub); margin-bottom: 0; }
+    .pt-mid {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin-top: 6px;
+      font-size: 11px; font-weight: 500;
+      color: var(--blue); background: var(--blue-light);
+      padding: 2px 8px; border-radius: 4px;
+    }
+
+    /* ── Section ─────────────────────────────────────── */
+    .section { padding: 10px 14px 0; }
+    .section-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .5px;
+      color: var(--sub);
+    }
+    .count-badge {
+      font-size: 11px; font-weight: 600; color: #fff;
+      background: var(--red); padding: 1px 8px; border-radius: 10px;
+    }
+    .count-badge.zero { background: var(--green); }
+
+    /* ── Gap card ────────────────────────────────────── */
+    .gap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .gap.is-accepted { border-color: var(--green-border); }
+    .gap.is-declined { opacity: .5; }
+
+    .gap-top {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 13px 8px;
+    }
+    .pip {
+      width: 9px; height: 9px; border-radius: 50%;
+      flex-shrink: 0; margin-top: 3px;
+    }
+    .pip-open { background: var(--red); }
+    .pip-warn { background: var(--amber); }
+    .pip-done { background: var(--green); }
+
+    .gap-body { flex: 1; min-width: 0; }
+    .gap-name { font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+    .gap-sub  { font-size: 11px; color: var(--sub); margin-bottom: 5px; }
+    .chips    { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip {
+      font-size: 10px; font-weight: 500;
+      padding: 2px 6px; border-radius: 4px;
+    }
+    .c-due  { background: #FEF3C7; color: #92400E; }
+    .c-icd  { background: #F3F4F6; color: #374151; font-family: monospace; font-size: 10px; }
+    .c-hed  { background: var(--blue-light); color: var(--blue); }
+    .c-ok   { background: var(--green-bg); color: var(--green); }
+    .c-dec  { background: var(--red-bg); color: var(--red); }
+
+    /* ── Action buttons row ──────────────────────────── */
+    .gap-actions {
+      display: flex; gap: 6px;
+      padding: 7px 13px;
+      border-top: 1px solid #F3F4F6;
+      background: #FAFAFA;
+    }
+
+    /* ── Confirm panel (expands inline) ──────────────── */
+    .confirm-panel {
+      display: none;
+      padding: 10px 13px;
+      background: #F9FAFB;
+      border-top: 1px solid var(--border);
+    }
+    .confirm-panel.open { display: block; }
+    .confirm-label {
+      font-size: 12px; color: var(--sub); margin-bottom: 8px;
+    }
+    .confirm-label strong { color: var(--text); }
+    .confirm-row { display: flex; gap: 6px; }
+
+    /* ── Accepted bar ────────────────────────────────── */
+    .accepted-bar {
+      display: none; align-items: center; gap: 6px;
+      padding: 7px 13px;
+      background: var(--green-bg);
+      border-top: 1px solid var(--green-border);
+      font-size: 12px; font-weight: 500; color: var(--green);
+    }
+    .accepted-bar.show { display: flex; }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 5px 12px; border-radius: 6px;
+      font-size: 12px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: background .1s, opacity .1s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn-blue    { background: var(--blue); color: #fff; }
+    .btn-blue:hover { background: var(--blue-dark); }
+    .btn-green   { background: var(--green); color: #fff; }
+    .btn-green:hover { background: #047857; }
+    .btn-ghost   { background: #fff; color: #374151; border: 1px solid var(--border); }
+    .btn-ghost:hover { background: #F9FAFB; }
+    .btn-danger  { background: #fff; color: var(--red); border: 1px solid #FECACA; }
+    .btn-danger:hover { background: var(--red-bg); }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+    /* ── Empty ───────────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 28px 16px;
+      color: var(--muted); font-size: 13px;
+    }
+
+    /* ── Footer / debug ──────────────────────────────── */
+    .footer {
+      padding: 8px 14px 18px;
+      text-align: center; font-size: 11px; color: var(--muted);
+    }
+    .footer a { color: var(--muted); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+    .dbg-toggle {
+      background: none; border: none;
+      cursor: pointer; color: var(--muted); font-size: 11px;
+    }
+    .dbg-box {
+      display: none; text-align: left;
+      margin: 6px 0; padding: 8px;
+      background: #F9FAFB; border: 1px solid var(--border); border-radius: 6px;
+      font-family: monospace; font-size: 10px; color: #374151;
+      white-space: pre-wrap; word-break: break-all;
+      max-height: 160px; overflow-y: auto;
+    }
+    .dbg-box.open { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <svg class="header-icon" viewBox="0 0 24 24">
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="white"/>
+  </svg>
+  <span class="header-title">Care Insights</span>
+  <span class="header-pill">Optum</span>
+</div>
+
+<!-- Connection -->
+<div class="conn-bar">
+  <div class="dot spin" id="connDot"></div>
+  <span id="connText">Connecting…</span>
+</div>
+
+<!-- Patient -->
+<div class="pt">
+  <div class="pt-name empty" id="ptName">No patient loaded</div>
+  <div class="pt-meta" id="ptMeta"></div>
+  <div id="ptMid"></div>
+</div>
+
+<!-- Gaps -->
+<div class="section">
+  <div class="section-row">
+    <span class="section-label">Care Gaps</span>
+    <span class="count-badge" id="gapCount" style="display:none"></span>
+  </div>
+  <div id="gapList">
+    <div class="empty">Waiting for patient…</div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <button class="dbg-toggle" onclick="toggleDebug()">raw data</button>
+  <div class="dbg-box" id="dbgBox"></div>
+  <div style="margin-top:5px"><a href="#">Terms</a> · <a href="#">Privacy</a></div>
+</div>
+
+<script>console.log('[app] page loaded', window.location.search);</script>
+<script src="https://connect.getvim.com/vim-os-sdk/ver--454dd86d37--2026-02-26_11-06-27/vim-sdk.js"
+  onerror="setConn('err','SDK load failed')"></script>
+<script>
+// ── Gap definitions ─────────────────────────────────────────────────────────
+var GAPS = [
+  {
+    id:'cdc-hba1c', pip:'pip-open',
+    name:'HbA1c Poor Control', sub:'Diabetes Care · CDC',
+    icd:'E11.65', icdDesc:'Type 2 diabetes mellitus with hyperglycemia',
+    chips:[{t:'Overdue',c:'c-due'},{t:'E11.65',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'col', pip:'pip-open',
+    name:'Colorectal Cancer Screening', sub:'Preventive Care · COL-E',
+    icd:'Z12.11', icdDesc:'Encounter for screening for malignant neoplasm of colon',
+    chips:[{t:'Due Dec 31',c:'c-due'},{t:'Z12.11',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'bcs', pip:'pip-warn',
+    name:'Breast Cancer Screening', sub:'Preventive Care · BCS-E',
+    icd:'Z12.31', icdDesc:'Encounter for screening mammogram for malignant neoplasm of breast',
+    chips:[{t:'Due in 90 days',c:'c-due'},{t:'Z12.31',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'cbp', pip:'pip-warn',
+    name:'Blood Pressure Control', sub:'Hypertension Management · CBP',
+    icd:'I10', icdDesc:'Essential (primary) hypertension',
+    chips:[{t:'Due in 90 days',c:'c-due'},{t:'I10',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'eed', pip:'pip-open',
+    name:'Diabetic Eye Exam', sub:'Diabetes Care · EED',
+    icd:'Z01.00', icdDesc:'Encounter for examination of eyes and vision',
+    chips:[{t:'Overdue',c:'c-due'},{t:'Z01.00',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'ked', pip:'pip-open',
+    name:'Kidney Health Evaluation', sub:'Diabetes Care · KED',
+    icd:'N18.9', icdDesc:'Chronic kidney disease, unspecified',
+    chips:[{t:'Overdue',c:'c-due'},{t:'N18.9',c:'c-icd'},{t:'HEDIS 2026',c:'c-hed'}],
+    baseStatus:'open'
+  },
+  {
+    id:'spc', pip:'pip-done',
+    name:'Statin Therapy — CVD', sub:'Medication Adherence · SPC',
+    icd:'Z79.899', icdDesc:'Other long-term (current) drug therapy',
+    chips:[{t:'Addressed',c:'c-ok'}],
+    baseStatus:'closed'
+  }
+];
+
+var gapState = {};
+function resetGapState() {
+  GAPS.forEach(function(g){ gapState[g.id] = g.baseStatus; });
+}
+resetGapState();
+
+// ── Utilities ───────────────────────────────────────────────────────────────
+function setConn(type, text) {
+  document.getElementById('connDot').className = 'dot ' + (type==='ok'?'ok':type==='err'?'err':'spin');
+  document.getElementById('connText').textContent = text;
+}
+
+function fmtDob(s) {
+  if (!s) return null;
+  var p = s.split('-');
+  if (p.length !== 3) return s;
+  var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return m[+p[1]-1]+' '+ +p[2]+', '+p[0];
+}
+function calcAge(s) {
+  if (!s) return null;
+  var b=new Date(s), n=new Date();
+  var a=n.getFullYear()-b.getFullYear();
+  if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate())) a--;
+  return a;
+}
+
+// ── Patient render ──────────────────────────────────────────────────────────
+function renderPatient(pt) {
+  var nameEl = document.getElementById('ptName');
+  var metaEl = document.getElementById('ptMeta');
+  var midEl  = document.getElementById('ptMid');
+  if (!pt) {
+    nameEl.textContent = 'No patient loaded';
+    nameEl.className = 'pt-name empty';
+    metaEl.textContent = '';
+    midEl.innerHTML = '';
+    return;
+  }
+  var d=pt.demographics||{}, ins=pt.insurance||{};
+  var name=[d.firstName,d.lastName].filter(Boolean).join(' ')||'Unknown';
+  var meta=[fmtDob(d.dateOfBirth), calcAge(d.dateOfBirth)&&calcAge(d.dateOfBirth)+' yo',
+            d.gender&&(d.gender.charAt(0).toUpperCase()+d.gender.slice(1))].filter(Boolean).join(' · ');
+  nameEl.textContent = name;
+  nameEl.className = 'pt-name';
+  metaEl.textContent = meta;
+  midEl.innerHTML = ins.memberId ? '<span class="pt-mid">MID: '+ins.memberId+'</span>' : '';
+}
+
+// ── Gap render ──────────────────────────────────────────────────────────────
+function updateCountBadge() {
+  var n = GAPS.filter(function(g){ return gapState[g.id]==='open'; }).length;
+  var el = document.getElementById('gapCount');
+  el.style.display = '';
+  el.textContent = n+' open';
+  el.className = 'count-badge'+(n===0?' zero':'');
+}
+
+function chipHtml(chips) {
+  return chips.map(function(c){ return '<span class="chip '+c.c+'">'+c.t+'</span>'; }).join('');
+}
+
+function buildCard(gap) {
+  var s = gapState[gap.id];
+  var accepted = s==='accepted';
+  var declined = s==='declined';
+  var closed   = s==='closed';
+
+  var currentChips = accepted ? '<span class="chip c-ok">✓ Added to Problem List</span>'
+                   : declined ? '<span class="chip c-dec">Declined</span>'
+                   : chipHtml(gap.chips);
+
+  var actionsHtml = (!accepted && !declined && !closed)
+    ? '<div class="gap-actions">' +
+        '<button class="btn btn-blue btn-sm" onclick="startAccept(\''+gap.id+'\')">Accept</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="declineGap(\''+gap.id+'\')">Decline</button>' +
+      '</div>'
+    : '';
+
+  var confirmHtml =
+    '<div class="confirm-panel" id="confirm-'+gap.id+'">' +
+      '<div class="confirm-label">Add <strong>'+gap.icd+'</strong> — '+gap.icdDesc+' to this patient\'s problem list?</div>' +
+      '<div class="confirm-row">' +
+        '<button class="btn btn-green btn-sm" onclick="confirmAccept(\''+gap.id+'\')">✓ Confirm &amp; Add to Problem List</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="cancelAccept(\''+gap.id+'\')">Cancel</button>' +
+      '</div>' +
+    '</div>';
+
+  var acceptedBarHtml =
+    '<div class="accepted-bar'+(accepted?' show':'')+'" id="accepted-'+gap.id+'">' +
+      '<svg width="13" height="13" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#059669"/>' +
+      '<path d="M6 10l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      gap.icd+' added to Problem List' +
+    '</div>';
+
+  var el = document.createElement('div');
+  el.id = 'gap-'+gap.id;
+  el.className = 'gap'+(accepted?' is-accepted':declined?' is-declined':'');
+  el.innerHTML =
+    '<div class="gap-top">' +
+      '<div class="pip '+gap.pip+'"></div>' +
+      '<div class="gap-body">' +
+        '<div class="gap-name">'+gap.name+'</div>' +
+        '<div class="gap-sub">'+gap.sub+'</div>' +
+        '<div class="chips" id="chips-'+gap.id+'">'+currentChips+'</div>' +
+      '</div>' +
+    '</div>' +
+    confirmHtml +
+    acceptedBarHtml +
+    actionsHtml;
+  return el;
+}
+
+function renderGaps(pt) {
+  var list = document.getElementById('gapList');
+  if (!pt) {
+    list.innerHTML = '<div class="empty">Waiting for patient…</div>';
+    document.getElementById('gapCount').style.display = 'none';
+    return;
+  }
+  list.innerHTML = '';
+  GAPS.forEach(function(g){ list.appendChild(buildCard(g)); });
+  updateCountBadge();
+}
+
+// ── Gap interactions ────────────────────────────────────────────────────────
+function startAccept(id) {
+  document.getElementById('confirm-'+id).classList.add('open');
+}
+function cancelAccept(id) {
+  document.getElementById('confirm-'+id).classList.remove('open');
+}
+function confirmAccept(id) {
+  gapState[id] = 'accepted';
+  var card = document.getElementById('gap-'+id);
+  card.className = 'gap is-accepted';
+  document.getElementById('confirm-'+id).classList.remove('open');
+  document.getElementById('chips-'+id).innerHTML = '<span class="chip c-ok">✓ Added to Problem List</span>';
+  document.getElementById('accepted-'+id).classList.add('show');
+  var acts = card.querySelector('.gap-actions');
+  if (acts) acts.remove();
+  updateCountBadge();
+
+  // TODO: POST Condition resource to Cerner FHIR
+  // POST {fhirBase}/Condition  { code: { coding: [{ system:'http://hl7.org/fhir/sid/icd-10-cm', code: gap.icd }] } }
+  var gap = GAPS.find(function(g){ return g.id===id; });
+  console.log('[app] accepted gap — write Condition TODO:', gap && gap.icd);
+}
+function declineGap(id) {
+  gapState[id] = 'declined';
+  var card = document.getElementById('gap-'+id);
+  card.className = 'gap is-declined';
+  document.getElementById('chips-'+id).innerHTML = '<span class="chip c-dec">Declined</span>';
+  var acts = card.querySelector('.gap-actions');
+  if (acts) acts.remove();
+  updateCountBadge();
+}
+
+// ── Debug ───────────────────────────────────────────────────────────────────
+function toggleDebug() {
+  document.getElementById('dbgBox').classList.toggle('open');
+}
+function updateDebug(pt, enc) {
+  document.getElementById('dbgBox').textContent = JSON.stringify({patient:pt,encounter:enc},null,2);
+}
+
+// ── SDK init ────────────────────────────────────────────────────────────────
+if (!window.vimSdk || typeof window.vimSdk.initializeVimSDK !== 'function') {
+  setConn('err','SDK unavailable');
+} else {
+  window.vimSdk.initializeVimSDK({
+    appTokenEndpoint: window.location.origin + '/api/generate-token'
+  }).then(function(sdk) {
+    sdk.hub.setActivationStatus('ENABLED');
+    setConn('ok','Connected');
+
+    var s = sdk.ehr.ehrState;
+    renderPatient(s.patient||null);
+    renderGaps(s.patient||null);
+    updateDebug(s.patient, s.encounter);
+
+    sdk.ehr.subscribe('patient', function(p) {
+      resetGapState();
+      renderPatient(p);
+      renderGaps(p);
+      updateDebug(p, sdk.ehr.ehrState.encounter);
+    });
+    sdk.ehr.subscribe('encounter', function(e) {
+      updateDebug(sdk.ehr.ehrState.patient, e);
+    });
+  }).catch(function(err) {
+    var msg = (err&&(err.message||JSON.stringify(err)))||String(err);
+    setConn('err','Error: '+msg);
+    console.error('[app] SDK error:',err);
+  });
+}
+</script>
+</body>
+</html>
